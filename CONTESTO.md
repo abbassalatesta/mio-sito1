@@ -13,7 +13,7 @@ App web mobile "Pappe": un unico file HTML/JS (~155 KB, in italiano). Crea menu 
 Famiglia dell'utente: una bambina di circa 9 mesi (nata a gennaio 2026) e un adulto.
 
 **Dove si trova**
-- **Artifact** (privato finché l'utente non lo condivide): https://claude.ai/artifact/4725yDgpfi7AhSKptXK1Ju — **versione 41**.
+- **Artifact** (privato finché l'utente non lo condivide): https://claude.ai/artifact/4725yDgpfi7AhSKptXK1Ju — **versione 42** (in prova; `main` alla v41 finché l'utente non conferma).
 - **GitHub**: `abbassalatesta/mio-sito1`, file `index.html` su `main`, identico all'artifact v39. Ramo di lavoro usato: `claude/famiglia-condivisa` (backup `backup/pappe-v3-backup-pre-famiglia-condivisa.html`).
 - `backup/` nel repository: copie delle versioni precedenti (`pappe-v3-backup-pre-*.html`).
 - Dati: dalla v39 **famiglia condivisa** nel db dell'artifact: `fam/meta` (`kids{id:{ord,name,sex,dob,avoid,avoidTxt,ageKey,pv}}`, `custom{id:{...}}`) e `fam/k_<id>` (`plans, done, stock, bought, snk, fix`). Regole: `{path:"fam", read:"interact", write:"interact"}` (Collaboratori e su). Scrittura per differenze (`dDiff`/`dApply`, null = chiave tolta, `update` con unione ricorsiva), base `FB`, ascolto `onSnapshot` di meta e di ogni componente, unione delle modifiche locali non ancora salvate (`onRemote`/`mergeIn`). Il componente selezionato (`cur`) resta locale. Primo avvio: se `fam/meta` non c'è, chi apre carica i suoi dati (anche dal vecchio `data/users/{id}/pappe`, che non viene più scritto); se c'è, lo adotta. Chi non può scrivere vede in sola lettura. Cache locale in `localStorage` (`pappe`). Id dei piatti tuoi scelti a caso fra i liberi (`newCid`) per evitare collisioni.
@@ -37,7 +37,10 @@ Famiglia dell'utente: una bambina di circa 9 mesi (nata a gennaio 2026) e un adu
 - Lo **schema settimanale delle proteine** dell'utente è attivo dalla v35: uova 1, formaggi 2, legumi 3, pesce 3, carne bianca 2, carne rossa 1 (12 quadratini pieni) più 3 di margine (uova, legumi, pesce); i 2 pasti restanti sono senza proteine.
 - L'ultima prova di spostare i suggerimenti degli ingredienti sopra il campo (per la tastiera del telefono) e il numero di versione nel foglio "i" è stata **scartata** dall'utente: la versione corretta è quella su GitHub.
 
-## 3. Funzioni presenti (v35)
+## 3. Funzioni presenti (v42)
+- **Barra in basso** (v42): Piano | Piatti | Spesa | Famiglia. **Ingranaggio** in alto a destra (Piano, Spesa, Piatti, Famiglia) → foglio **Impostazioni** (`impo`) con "Segnala un problema" (ancora senza invio) e "Dati e backup" (tolto dalla sezione Famiglia).
+- **Sezione Piatti** (v42, `drawDishes`): tutti i piatti (base `D`, ricettario `CB`, piatti tuoi) con etichette "tuo"/"ricettario"/"allergeni" ed età (`aLbl`). Filtri: fascia d'età (`pBand`: tutte, 6–11 mesi, 1–2 anni, 3–11 anni, adulti; di partenza quella del componente selezionato), ricerca per nome o ingrediente (`pQ`), ingredienti scelti dai suggerimenti come etichette (`pIng`, tutti obbligatori). "+ Nuovo piatto" (`pNew`, `cOrig='piatti'`) → Calcola → "Salva e metti nel menu" oppure "Salva solo tra i piatti" (`pSaveOnly`). Toccando un piatto (`pDish`) la scheda mostra "Nel menu di …" con settimana (‹ ›, `pWk`), giorno, Pranzo/Cena e interruttore asilo (`pWhen`); piatti fuori età per il componente: "Non adatto a …".
+- **Pasti all'asilo** (v42): interruttore "Pasto all'asilo" nella scheda del pasto (`togAsl`), in Sostituisci (vale per "Oppure scegli" e per il piatto creato) e in "Metti nel menu". Salvato in `kid.asl{data-slot:id+1}` (sincronizzato in `fam/k_<id>`, `KDF`), il pasto è anche fissato (`setFix`). Etichetta verde "Asilo" nella card del giorno, "· asilo" nella vista Settimana, "· Asilo" nel titolo della scheda. Conta per equilibrio e ripetizioni (ricalibrazione con Annulla come le altre scelte), ma è escluso dalla spesa (`kidNeeds`) e non scala la dispensa (`prep`, `saveCopy`). "Rigenera" non lo tocca.
 - **Piano**: selettore Giorno/Settimana, striscia dei giorni, pranzo e cena, colazioni e spuntini (3 preparazioni a settimana), "Segna come preparata" (scala la dispensa).
   - Sotto i pasti, una riga con l'equilibrio del giorno ("Giorno in equilibrio · carboidrati x%, grassi y%, proteine z%" oppure "Poche proteine" ecc.).
   - Foglio "i": spiegazione dei valori e dell'equilibrio.
@@ -128,7 +131,8 @@ L'artifact resta privato finché l'utente non lo condivide. I valori nutrizional
 
 ## 7. Da fare / idee aperte
 - **Versione pubblica con famiglie separate** (rimandata dall'utente): niente username e password; ogni famiglia è un link con chiave segreta nel frammento `#` (anche come QR generato nell'app, mai con servizi esterni); dati cifrati sul telefono (WebCrypto) e salvati come blocchi cifrati in un archivio minimo (proposto Cloudflare Workers + KV, pubblicato dall'utente con le sue credenziali); unione delle modifiche sul telefono riusando `dDiff`/`dApply`; pulsante "Cambia link della famiglia"; backup. Prima dell'apertura: revisione di sicurezza indipendente e informativa privacy. Oggi (v39) l'artifact ha un solo spazio comune per tutti gli invitati: per un'altra famiglia serve una copia separata dell'artifact.
-- **Segnala**: manca l'indirizzo email di destinazione (deve fornirlo l'utente).
+- **Segnala** (nelle Impostazioni): manca l'indirizzo email di destinazione (deve fornirlo l'utente).
+- Pasti all'asilo: non ancora mostrati nella vista Famiglia (Tutti insieme).
 - Quantità facoltative quando l'utente crea o modifica un piatto.
 - "Salva" invece di "Calcola" anche nella creazione di un piatto nuovo.
 - Decidere se modificare un pasto già mangiato debba ricalibrare gli altri pasti (oggi lo fa).
